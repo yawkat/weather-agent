@@ -41,10 +41,13 @@ jobs:
         id: build
         run: |
           # Succeeds if the hash is still right; a mismatch reports the new one as "got:".
-          if nix build --no-link -L .#deps 2>&1 | tee build.log; then
+          # No pipe into tee: without pipefail the if would test tee's status and always take this branch.
+          if nix build --no-link -L .#deps > build.log 2>&1; then
+            cat build.log
             echo "nix/deps.${{ matrix.system }}.sha256 is up to date"
             exit 0
           fi
+          cat build.log
           hash=$(sed -n 's/^ *got: *\(sha256-[A-Za-z0-9+\/]*=*\)$/\1/p' build.log | head -n1)
           if [ -z "$hash" ]; then
             echo "::error::The dependency build failed, but not with a hash mismatch"
